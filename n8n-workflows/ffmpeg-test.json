@@ -1,0 +1,174 @@
+{
+  "name": "Simple MP3 Converter",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "ffmpeg-convert",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "5ba60957-3e5a-4550-a379-d119049cc031",
+      "name": "Webhook (GET /ffmpeg-convert)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        -1120,
+        176
+      ],
+      "webhookId": "0316289e-3512-4443-8a93-fbaeb728b480"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.query.url }}",
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "id": "8499eafa-e2a1-4937-8c03-6c03eee598a2",
+      "name": "HTTP Request (download WAV)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -864,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "fileName": "/tmp/input.wav",
+        "options": {}
+      },
+      "id": "0d5130fb-862a-433c-813b-a63d5d4ccf93",
+      "name": "Write Binary (/tmp/input.wav)",
+      "type": "n8n-nodes-base.writeBinaryFile",
+      "typeVersion": 1,
+      "position": [
+        -608,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "command": "ffmpeg -y -i /tmp/input.wav -ar 44100 -ac 2 /tmp/output.mp3"
+      },
+      "id": "46a2251d-510c-438b-ac95-1836d81ffd55",
+      "name": "Execute Command (ffmpeg)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        -336,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "filePath": "/tmp/output.mp3"
+      },
+      "id": "d231d2c8-2949-48b2-8bb1-10d48f0d61a1",
+      "name": "Read Binary (/tmp/output.mp3)",
+      "type": "n8n-nodes-base.readBinaryFile",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "binary",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "audio/mpeg"
+              },
+              {
+                "name": "Content-Disposition",
+                "value": "attachment; filename=\"output.mp3\""
+              }
+            ]
+          }
+        }
+      },
+      "id": "653c7110-18c5-4b87-ac16-6dbc6eb089c0",
+      "name": "Respond to Webhook (MP3)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        192,
+        176
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook (GET /ffmpeg-test)": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request (download WAV)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request (download WAV)": {
+      "main": [
+        [
+          {
+            "node": "Write Binary (/tmp/input.wav)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Binary (/tmp/input.wav)": {
+      "main": [
+        [
+          {
+            "node": "Execute Command (ffmpeg)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Command (ffmpeg)": {
+      "main": [
+        [
+          {
+            "node": "Read Binary (/tmp/output.mp3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Binary (/tmp/output.mp3)": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook (MP3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b8bc835a-da20-4c41-9fc9-59abf5f7dcee",
+  "meta": {
+    "instanceId": "85b03315b4c6fdb35a4b4596c8c64cff6baf18307f0fb8f70e77a1a64784742a"
+  },
+  "id": "6trT95LO3oDpScqP",
+  "tags": []
+}
