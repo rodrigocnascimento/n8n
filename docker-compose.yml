@@ -8,7 +8,7 @@ services:
       # Postgres bootstrap credentials & DB name.
       # Tip: prefer a .env file and secret management for production.
       POSTGRES_USER: ${POSTGRES_USER:-n8n}                 # DB username (defaults to 'n8n' if not set in .env)
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-4&Yg4KeLgkP!Ood}  # DB password (defaults if not set)
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}  # DB password (defaults if not set)
       POSTGRES_DB: ${POSTGRES_DB:-n8n}                     # DB name (defaults to 'n8n')
 
     volumes:
@@ -28,21 +28,8 @@ services:
       - "5435:5432"
 
   n8n:
-    # ──────────────────────────────────────────────────────────────────────────
-    # You are currently pulling the stock n8n image:
     image: docker.n8n.io/n8nio/n8n
-    # If you want ffmpeg inside this container, replace the 2 lines above with:
-    #
-    # build: ./n8n-with-ffmpeg
-    # image: n8n-with-ffmpeg:latest
-    #
-    # where ./n8n-with-ffmpeg/Dockerfile contains:
-    #   FROM docker.n8n.io/n8nio/n8n:latest
-    #   USER root
-    #   RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
-    #   USER node
-    # ──────────────────────────────────────────────────────────────────────────
-
+    build: .
     container_name: n8n               # Friendly container name.
     restart: unless-stopped           # Auto-restart unless explicitly stopped.
 
@@ -53,39 +40,37 @@ services:
 
     environment:
       # Timezone config (used by node, cron-like nodes, logs, etc.).
-      GENERIC_TIMEZONE: ${TZ:-America/Belem}   # Legacy var used by n8n; keeps internal dates/times aligned.
-      TZ: ${TZ:-America/Belem}                  # Standard TZ env that many tools respect.
+      GENERIC_TIMEZONE: ${GENERIC_TIMEZONE:-America/Belem}   # Legacy var used by n8n; keeps internal dates/times aligned.
+      TZ: ${TZ:-America/Belem}                              # Standard TZ env that many tools respect.
 
       # n8n internal HTTP listener configuration:
-      N8N_PORT: "5678"          # Port n8n listens to inside the container (matches exposed port above).
-      N8N_PROTOCOL: "http"      # Protocol used between your reverse-proxy/tunnel and n8n (inside the network).
+      N8N_PORT: ${N8N_PORT:-5678}            # Port n8n listens to inside the container (matches exposed port above).
+      N8N_PROTOCOL: ${N8N_PROTOCOL:-http}    # Protocol used between your reverse-proxy/tunnel and n8n (inside the network).
 
       # Public-facing URLs (what your browser and webhooks call):
-      N8N_EDITOR_BASE_URL: "https://n8n.testes.lat"  # The URL you open the editor with (must be reachable publicly).
-      WEBHOOK_URL: "https://n8n.testes.lat"          # External base URL used to build inbound webhook endpoints.
+      N8N_EDITOR_BASE_URL: ${N8N_EDITOR_BASE_URL:-https://n8n.testes.lat}  # The URL you open the editor with (must be reachable publicly).
+      WEBHOOK_URL: ${WEBHOOK_URL:-https://n8n.testes.lat}                  # External base URL used to build inbound webhook endpoints.
 
       # Cookie/session hardening when terminating TLS at the edge (Cloudflare Tunnel in your case):
-      N8N_SECURE_COOKIE: "true"              # Sets cookies with 'Secure' flag; requires HTTPS at the browser side.
-      N8N_SESSION_COOKIE_SAME_SITE: "lax"    # Helps mitigate CSRF; 'lax' is a safe default for web apps.
+      N8N_SECURE_COOKIE: ${N8N_SECURE_COOKIE:-true}              # Sets cookies with 'Secure' flag; requires HTTPS at the browser side.
+      N8N_SESSION_COOKIE_SAME_SITE: ${N8N_SESSION_COOKIE_SAME_SITE:-lax}    # Helps mitigate CSRF; 'lax' is a safe default for web apps.
 
       # Safety/operational flags:
-      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"  # n8n enforces safe perms on its config files.
-      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"           # Prevents nodes from reading arbitrary env vars at runtime.
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: ${N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS:-true}  # n8n enforces safe perms on its config files.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: ${N8N_BLOCK_ENV_ACCESS_IN_NODE:-true}                     # Prevents nodes from reading arbitrary env vars at runtime.
 
       # Database connection settings (points n8n to the 'postgres' service above):
-      DB_TYPE: "postgresdb"                    # n8n DB driver.
-      DB_POSTGRESDB_HOST: "postgres"           # Service name resolves on the Compose network.
-      DB_POSTGRESDB_PORT: "5432"               # Container’s Postgres port (internal, not the host’s 5435).
+      DB_TYPE: ${DB_TYPE:-postgresdb}                    # n8n DB driver.
+      DB_POSTGRESDB_HOST: ${DB_POSTGRESDB_HOST:-postgres}           # Service name resolves on the Compose network.
+      DB_POSTGRESDB_PORT: ${DB_POSTGRESDB_PORT:-5432}               # Container’s Postgres port (internal, not the host’s 5435).
       DB_POSTGRESDB_DATABASE: ${POSTGRES_DB:-n8n}
       DB_POSTGRESDB_USER: ${POSTGRES_USER:-n8n}
-      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD:-4&Yg4KeLgkP!Ood}
-      # ^ NOTE: This default differs by one 'a' from the Postgres service above.
-      # Make sure both passwords match or n8n will fail to connect.
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD}
 
       # Runner mode toggle (optional / advanced):
       # - If set to "true", n8n expects separate "runner" containers to execute workflows for isolation/scaling.
       # - If you didn't add runner services, leave this out or set it to "false".
-      N8N_RUNNERS_ENABLED: "true"
+      N8N_RUNNERS_ENABLED: ${N8N_RUNNERS_ENABLED:-true}
 
     volumes:
       # Persists all n8n application data (workflows, credentials, binary data, etc.).
