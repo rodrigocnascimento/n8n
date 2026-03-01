@@ -81,16 +81,48 @@ command -v docker >/dev/null 2>&1 || die "Docker is required."
 docker ps >/dev/null 2>&1 || die "Docker daemon not reachable."
 
 container_exists() { docker ps -a --format '{{.Names}}' | grep -Fxq "$1"; }
+container_running() { [[ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" == "true" ]]; }
+require_running_container() {
+  local container="$1"
+  info "Checking required container '$container'..."
+  if container_running "$container"; then
+    ok "Container '$container' is up."
+    return 0
+  fi
+
+  warn "Container '$container' is not up."
+  die "This container is mandatory for backup. Start it first (docker start $container or docker compose up -d). Backup will not work while it is down."
+}
 
 container_exists "$N8N_CONTAINER" || die "Container '$N8N_CONTAINER' not found."
 container_exists "$POSTGRES_CONTAINER" || die "Container '$POSTGRES_CONTAINER' not found."
+
+bold "Pre-flight: Required containers"
+require_running_container "$N8N_CONTAINER"
+require_running_container "$POSTGRES_CONTAINER"
+
+# 0) Backup local config files used for deploy/rollback
+bold "Step 0/3: Local deploy config"
+if [[ -f "docker-compose.yml" ]]; then
+  cp "docker-compose.yml" "${DEST_DIR}/docker-compose.yml"
+  ok "Saved docker-compose.yml"
+else
+  warn "docker-compose.yml not found in current directory; skipping."
+fi
+
+if [[ -f ".env" ]]; then
+  cp ".env" "${DEST_DIR}/.env"
+  ok "Saved .env"
+else
+  warn ".env not found in current directory; skipping."
+fi
 
 # 1) Logical dump of Postgres (no downtime)
 bold "Step 1/3: Postgres logical dump"
 SQL_PATH="${DEST_DIR}/postgres_${PGDB}_${DATE_STR}.sql.gz"
 info "Dumping DB '$PGDB' from '$POSTGRES_CONTAINER' → $SQL_PATH"
 # pg_dump inside the container, stream to host and gzip
-docker exec -t "$POSTGRES_CONTAINER" pg_dump -U "$PGUSER" "$PGDB" | gzip > "$SQL_PATH"
+docker exec -i "$POSTGRES_CONTAINER" pg_dump -U "$PGUSER" "$PGDB" | gzip > "$SQL_PATH"
 ok "Postgres dump saved: ${SQL_PATH}"
 
 # Optional checksum
